@@ -1,0 +1,27 @@
+# Drone Duel
+
+Ett tvåspelarspel för mobilen: varje spelare har en bas och flyger en drönare åt gången mot motståndaren, men när larmet går måste man välja mellan att fortsätta anfallet och att byta till basens försvar.
+
+Det här är en tidig 2D-prototyp (vy ovanifrån) där man spelar mot datorn. Syftet är att testa om växlingen mellan anfall och försvar är kul.
+
+## Spela
+
+Spelet publiceras till GitHub Pages via GitHub Actions vid varje push till `main`.
+
+## Regler i prototypen
+
+- Basen tål tre träffar. En rond är 3 minuter.
+- En drönare åt gången i luften, ny drönare efter 8 sekunder.
+- Batteriet bestämmer räckvidden. Boost och hovring drar batteri.
+- Försvar: kulspruta som överhettas, tre målsökande robotar per rond.
+- En flare per drönare för att lura en inkommande robot.
+- Radar och kulspruta kan slås ut i 25 sekunder. Utan radar får man inget larm.
+
+## Kontroller
+
+- Mobil: dra med vänster tumme för att styra, knappar för boost, flare, byt vy och robot. I försvarsvyn drar man för att sikta och håller kvar fingret för att skjuta.
+- Dator: piltangenter eller WASD, mellanslag boost, F flare, E byt vy, R robot, musen siktar och skjuter.
+
+## Struktur
+
+Allt ligger i `index.html` (HTML, CSS och JavaScript, inga beroenden).
