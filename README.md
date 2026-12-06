@@ -10,8 +10,8 @@ Spelet publiceras till GitHub Pages via GitHub Actions vid varje push till `main
 
 ## Regler i prototypen
 
-- Basen tål tre träffar. En rond är 3 minuter.
-- En drönare åt gången i luften, tål 8 kulträffar. Ny drönare efter 8 sekunder.
+- Basen tål åtta träffar. En rond är 3 minuter.
+- Man flyger en svärm på tre drönare i formation. Man styr den främsta och de andra följer; dör den tar man automatiskt över nästa. Varje drönare tål 5 kulträffar. Ny svärm 8 sekunder efter att hela svärmen är borta.
 - Batteriet bestämmer räckvidden. Boost är en egen tank på 3 sekunder som laddas upp igen.
 - Försvar: kulspruta som överhettas, tre målsökande robotar per rond.
 - En flare per drönare för att lura en inkommande robot.

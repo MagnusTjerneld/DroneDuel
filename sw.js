@@ -1,5 +1,5 @@
 // Drone Duel service worker. Höj VERSION vid varje release så att gamla cachar rensas.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = 'droneduel-' + VERSION;
 const SHELL = [
   './',
