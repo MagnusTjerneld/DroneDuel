@@ -22,6 +22,12 @@ Spelet publiceras till GitHub Pages via GitHub Actions vid varje push till `main
 - Mobil: dra med vänster tumme för att styra, knappar för boost, flare, byt vy och robot. I försvarsvyn drar man för att sikta och håller kvar fingret för att skjuta.
 - Dator: piltangenter eller WASD, mellanslag boost, F flare, E byt vy, R robot, musen siktar och skjuter.
 
+## Installera som app
+
+Spelet är en PWA. Öppna sidan i mobilen och välj "Lägg till på hemskärmen" (Safari) eller "Installera app" (Chrome). Det startar då i helskärm och fungerar offline.
+
 ## Struktur
 
-Allt ligger i `index.html` (HTML, CSS och JavaScript, inga beroenden).
+- `index.html`: hela spelet (HTML, CSS och JavaScript, inga beroenden).
+- `manifest.webmanifest` och `icons/`: appnamn, ikoner och helskärmsläge.
+- `sw.js`: service worker som cachar spelet för offline. Höj `VERSION` i `sw.js` vid varje release.
