@@ -11,8 +11,8 @@ Spelet publiceras till GitHub Pages via GitHub Actions vid varje push till `main
 ## Regler i prototypen
 
 - Basen tål tre träffar. En rond är 3 minuter.
-- En drönare åt gången i luften, ny drönare efter 8 sekunder.
-- Batteriet bestämmer räckvidden. Boost och hovring drar batteri.
+- En drönare åt gången i luften, tål 8 kulträffar. Ny drönare efter 8 sekunder.
+- Batteriet bestämmer räckvidden. Boost är en egen tank på 3 sekunder som laddas upp igen.
 - Försvar: kulspruta som överhettas, tre målsökande robotar per rond.
 - En flare per drönare för att lura en inkommande robot.
 - Radar och kulspruta kan slås ut i 25 sekunder. Utan radar får man inget larm.

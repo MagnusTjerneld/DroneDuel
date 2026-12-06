@@ -71,6 +71,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1
 #sw{min-width:136px;min-height:60px;font-size:20px}
 #sw.alert{background:var(--red);border-color:#ffc2b5;color:#fff;animation:pulse .5s infinite alternate}
 #boost,#msl{min-width:136px;min-height:76px;font-size:21px}
+#boost{--b:100%;background:linear-gradient(to top,#43d1c070 var(--b),#1d2418e0 var(--b))}#boost.on{border-color:var(--own)}#boost.empty{color:#ff9f8c;border-color:#7a3a2c}
 #flare.warn{background:#8a1f10;border-color:var(--red);color:#fff;animation:pulse .25s infinite alternate}
 #heat{width:136px;height:10px;border-radius:5px;background:#ffffff22;overflow:hidden}
 #heat i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd35a,#ff8a3d)}#heat.oh i{background:var(--red)}
@@ -111,7 +112,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1
   <h1>Drone <span>Duel</span></h1>
   <p class="lead">Två baser, en drönare var i luften och bara ett par händer. Flyg ditt anfall, men när larmet går måste du välja: fortsätta in eller ta kulsprutan.</p>
   <div class="how">
-    <p><b>Anfall</b>Dra med vänster tumme för att styra. Boost går fortare men drar dubbelt batteri. Flyg in i fiendens bas, radar eller kulspruta.</p>
+    <p><b>Anfall</b>Dra med vänster tumme för att styra. Boost räcker 3 sekunder och laddas upp när du släpper den. Flyg in i fiendens bas, radar eller kulspruta.</p>
     <p><b>Försvar</b>Tryck FÖRSVAR när larmet går. Din drönare hovrar och drar batteri medan du drar för att sikta och håller kvar fingret för att skjuta. Kulsprutan överhettas.</p>
     <p><b>Robotar</b>Tre per rond, låser på drygt en sekund. Jagas din drönare av en robot: tryck FLARE (en per drönare).</p>
     <p><b>Mål</b>Basen tål tre träffar. Slå ut radarn så får motståndaren inget larm, eller kulsprutan så kan den inte skjuta. Båda lagas efter 25 s. En rond är 3 minuter.</p>
@@ -132,8 +133,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1
 {
 const $=id=>document.getElementById(id);
 const cv=$('c'),g=cv.getContext('2d');
-const MW=1000,MH=2600,R=320,CRUISE=95,BOOST=175,BAT=55,RESP=8,ROUND=180,BSPD=900,LOCK=1.4;
-const DIFF={easy:{react:1,err:48,track:4,mr:.05,fl:.35},normal:{react:.6,err:30,track:7,mr:.09,fl:.6},hard:{react:.3,err:16,track:12,mr:.15,fl:.85}};
+const MW=1000,MH=2600,R=320,CRUISE=95,BOOST=175,BAT=55,RESP=8,ROUND=180,BSPD=900,LOCK=1.4,HP=8,BTIME=3,BREG=8;
+const DIFF={easy:{react:1.3,err:62,track:3,mr:.03,fl:.35},normal:{react:.9,err:42,track:5,mr:.055,fl:.6},hard:{react:.5,err:26,track:8,mr:.1,fl:.85}};
 let diff=DIFF.normal,W=0,H=0,DPR=1,hudH=70;
 function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR|0;cv.height=H*DPR|0;const h=$('hud');hudH=h.hidden?70:h.offsetHeight}
 addEventListener('resize',resize);resize();
@@ -163,17 +164,18 @@ function mkSide(id,bx,by,dir){return{id,dir,base:{x:bx,y:by},lives:3,
 function newGame(){P=mkSide('p',500,MH-220,-1);C=mkSide('c',500,220,1);P.opp=C;C.opp=P;bullets=[];msls=[];flares=[];fx=[];
   time=ROUND;over=false;shown=false;T=0;prevAlarm=false;setView('atk');cam={x:P.base.x,y:P.base.y-200,s:cam.s}}
 
-function spawn(s){s.drone={x:s.base.x,y:s.base.y+70*s.dir,h:s.dir>0?Math.PI/2:-Math.PI/2,spd:30,vx:0,vy:0,bat:1,hp:3,fl:1,t:0};
+function spawn(s){s.drone={x:s.base.x,y:s.base.y+70*s.dir,h:s.dir>0?Math.PI/2:-Math.PI/2,spd:30,vx:0,vy:0,bat:1,hp:HP,fl:1,t:0,hit:0,bst:1,bLock:false};
   if(s===C){const r=Math.random(),op=P.parts;s.ai.target=r<.3&&!op.gun.down?'gun':r<.5&&!op.radar.down?'radar':'hq'}}
 
 function upDrone(s,dt,des,boost){const d=s.drone;if(!d){s.resp-=dt;if(s.resp<=0)spawn(s);return}
-  d.t+=dt;const hover=s.def,tgt=hover?0:(boost&&d.bat>.03?BOOST:CRUISE);
+  d.t+=dt;d.hit=Math.max(0,d.hit-dt);const hover=s.def,useB=!hover&&boost&&!d.bLock&&d.bst>0&&d.bat>.03,tgt=hover?0:useB?BOOST:CRUISE;
+  if(useB){d.bst-=dt/BTIME;if(d.bst<=0){d.bst=0;d.bLock=true}}else{d.bst=Math.min(1,d.bst+dt/BREG);if(d.bLock&&d.bst>=.3)d.bLock=false}
   d.spd+=clamp(tgt-d.spd,-140*dt,140*dt);
   if(!hover&&des!=null)d.h+=clamp(angD(d.h,des),-2.6*dt,2.6*dt);
-  d.bat-=dt/BAT*(hover?1:tgt===BOOST?2.2:1);
+  d.bat-=dt/BAT*(useB?1.6:1);
   d.vx=Math.cos(d.h)*d.spd;d.vy=Math.sin(d.h)*d.spd;
   d.x=clamp(d.x+d.vx*dt,12,MW-12);d.y=clamp(d.y+d.vy*dt,12,MH-12);
-  if(tgt===BOOST&&Math.random()<dt*30)part(d.x-Math.cos(d.h)*14,d.y-Math.sin(d.h)*14,rnd(-8,8),rnd(-8,8),.5,'#d8d2c0',3,6);
+  if(useB&&Math.random()<dt*30)part(d.x-Math.cos(d.h)*14,d.y-Math.sin(d.h)*14,rnd(-8,8),rnd(-8,8),.5,'#d8d2c0',3,6);
   if(d.bat<=0){kill(s,'bat');return}
   for(const k in s.opp.parts){const p=s.opp.parts[k];if(Math.hypot(d.x-p.x,d.y-p.y)<p.r+9){strike(s,k);return}}}
 
@@ -228,7 +230,7 @@ function step(dt){T+=dt;
   upDrone(P,dt,pi.des,pi.boost);upDrone(C,dt,ci.des,ci.boost);upDef(P,dt);upDef(C,dt);
   for(let i=bullets.length;i--;){const b=bullets[i],ox=b.x,oy=b.y;b.x+=b.vx*dt;b.y+=b.vy*dt;b.tr+=BSPD*dt;
     const d=b.o.opp.drone;let rm=b.tr>R+120;
-    if(!rm&&d&&segD(ox,oy,b.x,b.y,d.x,d.y)<14){rm=true;d.hp--;for(let j=0;j<4;j++)part(d.x,d.y,rnd(-60,60),rnd(-60,60),.25,'#ffe39a',2);sfx('hit');
+    if(!rm&&d&&segD(ox,oy,b.x,b.y,d.x,d.y)<12){rm=true;d.hp--;d.hit=.12;for(let j=0;j<4;j++)part(d.x,d.y,rnd(-60,60),rnd(-60,60),.25,'#ffe39a',2);sfx('hit');
       if(d.hp<=0){b.o.st.kills++;kill(b.o.opp,'shot')}}
     if(rm)bullets.splice(i,1)}
   for(let i=msls.length;i--;){const m=msls[i],tg=m.t;m.life-=dt;
@@ -297,8 +299,9 @@ function drawDrone(s,col){const d=s.drone;if(!d)return;
   g.fillStyle='rgba(0,0,0,.28)';g.beginPath();g.ellipse(d.x+8,d.y+12,15,12,0,0,7);g.fill();
   g.save();g.translate(d.x,d.y);g.rotate(d.h);g.strokeStyle='#22261d';g.lineWidth=4;g.beginPath();g.moveTo(-10,-10);g.lineTo(10,10);g.moveTo(-10,10);g.lineTo(10,-10);g.stroke();
   for(const [x,y] of [[10,10],[10,-10],[-10,10],[-10,-10]]){g.fillStyle='rgba(230,226,210,.22)';circ(x,y,7.5);g.fill();g.save();g.translate(x,y);g.rotate(Tn*30+x+y);g.strokeStyle='rgba(240,236,220,.75)';g.lineWidth=1.6;g.beginPath();g.moveTo(-7,0);g.lineTo(7,0);g.stroke();g.restore()}
-  g.fillStyle=col;rr(-8,-6,16,12,3);g.fill();g.fillStyle='#22261d';g.beginPath();g.moveTo(15,0);g.lineTo(7,-4.5);g.lineTo(7,4.5);g.closePath();g.fill();
+  g.fillStyle=d.hit>0?'#fff':col;rr(-8,-6,16,12,3);g.fill();g.fillStyle='#22261d';g.beginPath();g.moveTo(15,0);g.lineTo(7,-4.5);g.lineTo(7,4.5);g.closePath();g.fill();
   if(Math.sin(Tn*10)>0){g.fillStyle='#ff4a2e';circ(-4,0,2.2);g.fill()}g.restore();
+  if(d.hp<HP){const w=32,f=d.hp/HP;g.fillStyle='rgba(0,0,0,.55)';g.fillRect(d.x-w/2-1,d.y-31,w+2,6);g.fillStyle=f>.5?col:f>.25?'#ffd35a':'#ff4a2e';g.fillRect(d.x-w/2,d.y-30,w*f,4)}
   if(s.def){g.strokeStyle='rgba(244,239,224,.55)';g.setLineDash([4,5]);g.lineWidth=1.5;circ(d.x,d.y,22);g.stroke();g.setLineDash([])}}
 function edgeArrow(x,y,col){const p=W2S(x,y),cx=W/2,cy=H/2,m=22,top=hudH+14;if(p.x>m&&p.x<W-m&&p.y>top&&p.y<H-m)return;
   const a=Math.atan2(p.y-cy,p.x-cx),dx=Math.cos(a),dy=Math.sin(a);let t=1e9;
@@ -345,12 +348,12 @@ function draw(dt,now){Tn=now;if(!P)return;
   g.strokeStyle='rgba(244,239,224,.6)';g.lineWidth=1;g.strokeRect(mx+clamp(vx0,0,MW)*ms,my+clamp(vy0,0,MH)*ms,(clamp(vx1,0,MW)-clamp(vx0,0,MW))*ms,(clamp(vy1,0,MH)-clamp(vy0,0,MH))*ms);
   if(view==='atk'&&joy.on){g.strokeStyle='rgba(236,230,214,.35)';g.lineWidth=3;circ(joy.ox,joy.oy,60);g.stroke();g.fillStyle='rgba(236,230,214,.45)';circ(joy.ox+joy.dx,joy.oy+joy.dy,24);g.fill()}
   g.font='600 17px "Saira Condensed",sans-serif';g.fillStyle='rgba(244,239,224,.85)';
-  if(view==='atk'&&!usedJoy&&T<15)g.fillText('Dra med tummen här för att styra',16,H-40);
-  if(view==='def'&&!usedAim)g.fillText('Dra för att sikta, håll kvar för att skjuta',16,H-40);
+  if(view==='atk'&&!usedJoy&&T<15)g.fillText('Dra här för att styra',16,H-40);
+  if(view==='def'&&!usedAim)g.fillText('Dra för att sikta',16,H-62);g.fillText('Håll kvar för att skjuta',16,H-40);
   if(view==='atk'&&!P.drone&&!over){g.font='800 22px "Saira Condensed",sans-serif';g.textAlign='center';g.fillText('Ny drönare om '+Math.ceil(P.resp)+' s',W/2,H*.62);g.textAlign='left'}}
 
 /* UI */
-const E={};['pl','cl','time','batl','bat','rad','gn','sw','flare','msl','heat','alarm','warn','hud','ctl'].forEach(i=>E[i]=$(i));
+const E={};['pl','cl','time','batl','bat','rad','gn','sw','flare','msl','heat','alarm','warn','hud','ctl','boost'].forEach(i=>E[i]=$(i));
 const txt=(el,v)=>{v=String(v);if(el._v!==v){el._v=v;el.textContent=v}};
 let tT;function toast(m,c){const t=$('toast');t.textContent=m;t.className='on '+(c||'');clearTimeout(tT);tT=setTimeout(()=>t.className='',1900)}
 function ui(){E.hud.hidden=!inGame;E.ctl.hidden=!inGame;if(!inGame){E.alarm.className='';E.warn.className='';return}
@@ -361,6 +364,7 @@ function ui(){E.hud.hidden=!inGame;E.ctl.hidden=!inGame;if(!inGame){E.alarm.clas
   txt(E.gn,gp.down?'Kulspruta ute '+Math.ceil(gp.down)+' s':'Kulspruta ok');E.gn.classList.toggle('bad',gp.down>0);
   txt(E.sw,view==='atk'?(P.alarm?'LARM! FÖRSVAR':'FÖRSVAR'):'ANFALL');E.sw.classList.toggle('alert',view==='atk'&&P.alarm);
   const inc=!!d&&msls.some(x=>x.t===d),lk=!!d&&!!C.lock&&C.lock.d===d;
+  const bq=d?Math.round(d.bst*100):0;if(E.boost._b!==bq){E.boost._b=bq;E.boost.style.setProperty('--b',bq+'%')}E.boost.classList.toggle('empty',!d||d.bLock);
   E.flare.disabled=!d||d.fl<=0;E.flare.classList.toggle('warn',inc&&d.fl>0);
   txt(E.msl,'ROBOT '+P.msl);E.msl.disabled=P.msl<=0||!!P.lock;
   E.heat.firstElementChild.style.width=P.heat*100+'%';E.heat.classList.toggle('oh',P.oh);
